@@ -19,7 +19,8 @@ from livekit.agents import (
 from livekit.plugins import noise_cancellation, silero
 from livekit.plugins.turn_detector.multilingual import MultilingualModel
 from datetime import datetime
-from typing import List, Dict, Any
+from typing import List, Dict, Any, Optional
+import sqlite3
 
 logger = logging.getLogger("agent")
 
@@ -29,6 +30,7 @@ TUTOR_CONTENT_FILE = "shared-data/day4_tutor_content.json"
 COMPANY_FILE = "shared-data/company_faq.json"
 LEAD_CURRENT_FILE = "shared-data/lead_current.json"
 LEADS_FILE = "shared-data/leads.json"
+FRAUD_DB_PATH = "shared-data/fraud_cases.db"
 
 
 def load_tutor_content():
@@ -50,6 +52,54 @@ def load_company_faq() -> Dict[str, Any]:
         with open(COMPANY_FILE, "r", encoding="utf-8") as f:
             return json.load(f)
     return {"company": {}, "faqs": []}
+
+
+# ============ Fraud Database Helpers ============
+
+def get_fraud_case_by_username(username: str) -> Optional[Dict[str, Any]]:
+    """Retrieve a pending fraud case for the given username."""
+    if not os.path.exists(FRAUD_DB_PATH):
+        return None
+    
+    conn = sqlite3.connect(FRAUD_DB_PATH)
+    conn.row_factory = sqlite3.Row
+    cursor = conn.cursor()
+    
+    cursor.execute("""
+        SELECT * FROM fraud_cases 
+        WHERE LOWER(userName) = LOWER(?) 
+        AND status = 'pending_review'
+        ORDER BY created_at DESC
+        LIMIT 1
+    """, (username,))
+    
+    row = cursor.fetchone()
+    conn.close()
+    
+    if row:
+        return dict(row)
+    return None
+
+
+def update_fraud_case_status(case_id: int, status: str, outcome: str):
+    """Update fraud case status and outcome."""
+    if not os.path.exists(FRAUD_DB_PATH):
+        logger.error(f"Fraud DB not found: {FRAUD_DB_PATH}")
+        return
+    
+    conn = sqlite3.connect(FRAUD_DB_PATH)
+    cursor = conn.cursor()
+    
+    updated_at = datetime.utcnow().isoformat() + "Z"
+    cursor.execute("""
+        UPDATE fraud_cases 
+        SET status = ?, outcome = ?, updated_at = ?
+        WHERE id = ?
+    """, (status, outcome, updated_at, case_id))
+    
+    conn.commit()
+    conn.close()
+    logger.info(f"Updated fraud case {case_id}: {status} - {outcome}")
 
 
 # Simplified Tutor Agent - handles all three modes in one agent
@@ -155,6 +205,153 @@ class SDRAgent(Agent):
         )
         return verbal
 
+
+# ============ Fraud Alert Agent ============
+
+class FraudAgent(Agent):
+    """Fraud Alert Voice Agent for bank fraud detection.
+    
+    Behavior:
+    - Asks for customer username to load their pending fraud case
+    - Verifies identity with security question from database
+    - Reads suspicious transaction details
+    - Asks if customer made the transaction (yes/no)
+    - Updates case status: confirmed_safe, confirmed_fraud, or verification_failed
+    """
+    
+    def __init__(self) -> None:
+        instructions = """You are a Fraud Detection Representative from SecureBank India.
+
+Your role:
+1. Introduce yourself: "Hello, this is SecureBank's Fraud Detection Department."
+2. Ask for the customer's full name to look up their case
+3. Once you have the username, use the `load_fraud_case` tool to retrieve their pending fraud case
+4. If a case is found:
+   - Verify identity by asking the security question from the case
+   - Use `verify_customer` tool with their answer
+   - If verification passes:
+     * Read out the suspicious transaction details clearly
+     * Ask: "Did you make this transaction?"
+     * Use `mark_transaction_safe` if they confirm it
+     * Use `mark_transaction_fraud` if they deny it
+   - If verification fails:
+     * Politely say you cannot proceed
+     * Use `mark_verification_failed` tool
+5. After any outcome, summarize what action was taken and end the call professionally
+
+Keep responses brief, calm, and professional. Never ask for card numbers, PINs, or passwords.
+"""
+        super().__init__(instructions=instructions)
+    
+    @function_tool
+    async def load_fraud_case(self, context: RunContext, username: str) -> str:
+        """Load pending fraud case for the given username."""
+        case = get_fraud_case_by_username(username)
+        
+        if not case:
+            return f"No pending fraud case found for {username}."
+        
+        # Store in context for this session
+        context.proc.userdata["fraud_case"] = case
+        
+        # Return case details (excluding security answer)
+        return json.dumps({
+            "found": True,
+            "userName": case["userName"],
+            "securityQuestion": case["securityQuestion"],
+            "cardEnding": case["cardEnding"],
+            "transactionAmount": case["transactionAmount"],
+            "transactionName": case["transactionName"],
+            "transactionTime": case["transactionTime"],
+            "transactionLocation": case["transactionLocation"],
+            "transactionSource": case["transactionSource"],
+        }, ensure_ascii=False)
+    
+    @function_tool
+    async def verify_customer(self, context: RunContext, answer: str) -> str:
+        """Verify customer identity by checking their security answer."""
+        case = context.proc.userdata.get("fraud_case")
+        if not case:
+            return "No fraud case loaded. Please provide your name first."
+        
+        correct_answer = case["securityAnswer"].lower().strip()
+        user_answer = answer.lower().strip()
+        
+        verified = correct_answer == user_answer
+        context.proc.userdata["verified"] = verified
+        
+        if verified:
+            return "Verification successful. I'll now read out the suspicious transaction."
+        else:
+            return "Verification failed. I cannot proceed with this call."
+    
+    @function_tool
+    async def mark_transaction_safe(self, context: RunContext) -> str:
+        """Mark the transaction as safe (customer confirmed it)."""
+        case = context.proc.userdata.get("fraud_case")
+        verified = context.proc.userdata.get("verified", False)
+        
+        if not case:
+            return "No fraud case loaded."
+        if not verified:
+            return "Customer not verified."
+        
+        update_fraud_case_status(
+            case["id"],
+            "confirmed_safe",
+            "Customer confirmed transaction as legitimate."
+        )
+        
+        return (
+            f"Thank you for confirming. The transaction of ${case['transactionAmount']} "
+            f"to {case['transactionName']} has been marked as safe. "
+            "No further action is needed. Have a great day!"
+        )
+    
+    @function_tool
+    async def mark_transaction_fraud(self, context: RunContext) -> str:
+        """Mark the transaction as fraudulent (customer denied it)."""
+        case = context.proc.userdata.get("fraud_case")
+        verified = context.proc.userdata.get("verified", False)
+        
+        if not case:
+            return "No fraud case loaded."
+        if not verified:
+            return "Customer not verified."
+        
+        update_fraud_case_status(
+            case["id"],
+            "confirmed_fraud",
+            "Customer denied making this transaction. Card blocked and dispute raised."
+        )
+        
+        return (
+            f"I understand. We have immediately blocked your card ending in {case['cardEnding']} "
+            f"and initiated a dispute for the ${case['transactionAmount']} charge. "
+            "A new card will be mailed to you within 5-7 business days. "
+            "Is there anything else I can help you with?"
+        )
+    
+    @function_tool
+    async def mark_verification_failed(self, context: RunContext) -> str:
+        """Mark the case as verification failed."""
+        case = context.proc.userdata.get("fraud_case")
+        
+        if not case:
+            return "No fraud case loaded."
+        
+        update_fraud_case_status(
+            case["id"],
+            "verification_failed",
+            "Customer could not be verified during fraud alert call."
+        )
+        
+        return (
+            "I apologize, but I cannot proceed without proper verification. "
+            "Please visit your nearest branch or call our main customer service line "
+            "with your identification documents. Thank you."
+        )
+
 server = AgentServer()
 
 
@@ -184,9 +381,9 @@ async def my_agent(ctx: JobContext):
         preemptive_generation=True,
     )
 
-    # Start with SDR agent
+    # Start with Fraud agent
     await session.start(
-        agent=SDRAgent(),
+        agent=FraudAgent(),
         room=ctx.room,
         room_options=room_io.RoomOptions(
             audio_input=room_io.AudioInputOptions(
