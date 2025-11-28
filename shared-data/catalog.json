@@ -1,0 +1,52 @@
+{
+  "categories": {
+    "groceries": [
+      {"id": "bread_white", "name": "White Bread", "price": 45, "brand": "Modern", "size": "400g", "tags": ["bakery"]},
+      {"id": "bread_wheat", "name": "Whole Wheat Bread", "price": 55, "brand": "Britannia", "size": "400g", "tags": ["bakery", "healthy"]},
+      {"id": "milk", "name": "Fresh Milk", "price": 60, "brand": "Amul", "size": "1L", "tags": ["dairy"]},
+      {"id": "eggs", "name": "Farm Eggs", "price": 90, "brand": "Keggs", "size": "12 pack", "tags": ["protein"]},
+      {"id": "butter", "name": "Butter", "price": 55, "brand": "Amul", "size": "100g", "tags": ["dairy"]},
+      {"id": "cheese", "name": "Cheese Slices", "price": 150, "brand": "Amul", "size": "200g", "tags": ["dairy"]},
+      {"id": "rice", "name": "Basmati Rice", "price": 180, "brand": "India Gate", "size": "1kg", "tags": ["grains"]},
+      {"id": "flour", "name": "Wheat Flour", "price": 50, "brand": "Aashirvaad", "size": "1kg", "tags": ["grains"]},
+      {"id": "sugar", "name": "White Sugar", "price": 45, "brand": "Madhur", "size": "1kg", "tags": []},
+      {"id": "salt", "name": "Table Salt", "price": 20, "brand": "Tata", "size": "1kg", "tags": []}
+    ],
+    "vegetables": [
+      {"id": "tomato", "name": "Tomatoes", "price": 40, "size": "500g", "tags": ["fresh", "vegan"]},
+      {"id": "onion", "name": "Onions", "price": 30, "size": "500g", "tags": ["fresh", "vegan"]},
+      {"id": "potato", "name": "Potatoes", "price": 25, "size": "500g", "tags": ["fresh", "vegan"]},
+      {"id": "carrot", "name": "Carrots", "price": 35, "size": "500g", "tags": ["fresh", "vegan"]},
+      {"id": "cucumber", "name": "Cucumber", "price": 20, "size": "2 pieces", "tags": ["fresh", "vegan"]}
+    ],
+    "snacks": [
+      {"id": "chips", "name": "Potato Chips", "price": 20, "brand": "Lays", "size": "52g", "tags": []},
+      {"id": "biscuits", "name": "Cream Biscuits", "price": 30, "brand": "Parle-G", "size": "200g", "tags": []},
+      {"id": "cookies", "name": "Chocolate Cookies", "price": 40, "brand": "Britannia", "size": "150g", "tags": []},
+      {"id": "namkeen", "name": "Mixed Namkeen", "price": 25, "brand": "Haldiram", "size": "100g", "tags": ["vegan"]}
+    ],
+    "prepared_food": [
+      {"id": "pizza_margherita", "name": "Margherita Pizza", "price": 250, "brand": "FreshBite", "size": "Medium", "tags": []},
+      {"id": "sandwich_veg", "name": "Veg Sandwich", "price": 80, "brand": "FreshBite", "tags": ["vegan"]},
+      {"id": "sandwich_cheese", "name": "Cheese Sandwich", "price": 100, "brand": "FreshBite", "tags": []},
+      {"id": "burger", "name": "Veg Burger", "price": 120, "brand": "FreshBite", "tags": ["vegan"]},
+      {"id": "pasta_red", "name": "Red Sauce Pasta", "price": 180, "brand": "FreshBite", "size": "Serves 1", "tags": []}
+    ],
+    "beverages": [
+      {"id": "water", "name": "Mineral Water", "price": 20, "brand": "Bisleri", "size": "1L", "tags": ["vegan"]},
+      {"id": "juice_orange", "name": "Orange Juice", "price": 60, "brand": "Real", "size": "1L", "tags": []},
+      {"id": "cola", "name": "Cola", "price": 40, "brand": "Coca-Cola", "size": "600ml", "tags": []},
+      {"id": "tea", "name": "Tea Bags", "price": 150, "brand": "Taj Mahal", "size": "100 bags", "tags": ["vegan"]}
+    ],
+    "condiments": [
+      {"id": "ketchup", "name": "Tomato Ketchup", "price": 90, "brand": "Kissan", "size": "500g", "tags": ["vegan"]},
+      {"id": "mayo", "name": "Mayonnaise", "price": 110, "brand": "Veeba", "size": "250g", "tags": []},
+      {"id": "peanut_butter", "name": "Peanut Butter", "price": 180, "brand": "Sundrop", "size": "350g", "tags": ["vegan"]},
+      {"id": "jam", "name": "Mixed Fruit Jam", "price": 120, "brand": "Kissan", "size": "400g", "tags": ["vegan"]},
+      {"id": "pasta_sauce", "name": "Pasta Sauce", "price": 95, "brand": "Veeba", "size": "280g", "tags": ["vegan"]}
+    ],
+    "pasta": [
+      {"id": "pasta_penne", "name": "Penne Pasta", "price": 85, "brand": "DiSano", "size": "500g", "tags": ["vegan"]}
+    ]
+  }
+}

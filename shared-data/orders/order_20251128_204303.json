@@ -1,0 +1,15 @@
+{
+  "customer_name": "devad jyoti",
+  "timestamp": "2025-11-28T20:43:03.662904",
+  "items": [
+    {
+      "id": "milk",
+      "name": "Fresh Milk",
+      "quantity": 1,
+      "price_per_unit": 60,
+      "subtotal": 60
+    }
+  ],
+  "total": 60,
+  "status": "placed"
+}

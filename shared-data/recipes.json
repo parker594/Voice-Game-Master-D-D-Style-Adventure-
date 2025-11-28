@@ -1,0 +1,33 @@
+{
+  "recipes": {
+    "peanut butter sandwich": {
+      "items": ["bread_white", "peanut_butter"],
+      "description": "Simple peanut butter sandwich"
+    },
+    "pb sandwich": {
+      "items": ["bread_white", "peanut_butter"],
+      "description": "Simple peanut butter sandwich"
+    },
+    "cheese sandwich": {
+      "items": ["bread_white", "cheese", "butter"],
+      "description": "Grilled cheese sandwich"
+    },
+    "pasta": {
+      "items": ["pasta_penne", "pasta_sauce"],
+      "description": "Simple pasta with sauce"
+    },
+    "pasta for two": {
+      "items": ["pasta_penne", "pasta_sauce"],
+      "quantities": {"pasta_penne": 2, "pasta_sauce": 1},
+      "description": "Pasta for two people"
+    },
+    "breakfast": {
+      "items": ["eggs", "bread_white", "butter", "milk"],
+      "description": "Basic breakfast ingredients"
+    },
+    "sandwich": {
+      "items": ["bread_white", "cheese", "tomato", "cucumber"],
+      "description": "Veggie sandwich ingredients"
+    }
+  }
+}
